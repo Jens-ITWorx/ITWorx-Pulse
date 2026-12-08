@@ -1,20 +1,28 @@
 # ITWorx Pulse
 
-<p align="center"><img src="apps/web/public/pulse-icon.svg" width="76" alt="ITWorx Pulse icon"></p>
-<p align="center"><strong>A read-only operations view for self-hosted infrastructure.</strong></p>
-<p align="center"><a href="#see-pulse-in-action">Interface</a> · <a href="#capabilities">Capabilities</a> · <a href="#try-it-locally">Quick start</a> · <a href="#production-deployment">Deployment</a></p>
+<p align="center"><img src="apps/web/public/pulse-icon.svg" width="72" alt="ITWorx Pulse icon"></p>
+<p align="center"><strong>See what needs attention on your Unraid server.</strong></p>
 
-ITWorx Pulse brings Unraid host, container, storage, network and service telemetry into one operator-focused interface. It helps teams see what needs attention, investigate the underlying resource, and keep dashboards, alerts, incidents and wallboards in the same context.
+[Interface](#see-pulse-in-action) · [Capabilities](#capabilities) · [Try it locally](#try-it-locally) · [Production deployment](#production-deployment)
 
-Current release: **v1.6.0**. See the [changelog](CHANGELOG.md) for release history.
+Pulse brings host, container, storage, network and service telemetry into one read-only workspace. Operators can follow an attention item to the affected resource and use dashboards, charts and incident timelines to investigate it. Missing measurements stay visible as **Unknown**. Stale data remains marked with its source and freshness.
 
-Pulse is operationally **read-only**: it observes and explains infrastructure, but does not start, stop, delete or repair workloads. Missing or stale telemetry appears as **Unknown**, never as a reassuring green status.
+This repository contains the **v1.6.0 source line**. See the [changelog](CHANGELOG.md) for what changed.
 
 ## See Pulse in action
 
-![ITWorx Pulse overview using isolated test telemetry](docs/screenshots/overview-demo.png)
+![Pulse desktop overview showing a synthetic alert, capacity metrics, and the signal path from sources to incidents](docs/screenshots/overview-demo.png)
 
-*This capture uses isolated validation fixtures and does not show a production host.*
+*The examples use the v1.5.0 interface and a fictional lab with mock telemetry. The v1.6.0 source includes further interface changes.*
+
+<details>
+<summary>See the mobile overview</summary>
+
+<img src="docs/screenshots/overview-demo-mobile.png" width="390" alt="Pulse mobile overview with infrastructure metrics and bottom navigation">
+
+</details>
+
+Follow the overview's **Signaalpad** from source coverage to host load, storage, workloads, services and incidents. Selecting a stage reveals its supporting observation and opens the corresponding resource for a closer look.
 
 ## Capabilities
 
