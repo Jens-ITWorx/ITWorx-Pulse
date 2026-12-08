@@ -1,0 +1,12 @@
+rootfs / rootfs rw,size=16384000k 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/sda1 /boot vfat rw,noatime,fmask=0177 0 0
+/dev/md1 /mnt/disk1 xfs rw,noatime,attr2,inode64 0 0
+/dev/md2 /mnt/disk2 xfs rw,noatime,attr2,inode64 0 0
+/dev/nvme0n1p1 /mnt/cache btrfs rw,noatime,space_cache=v2 0 0
+shfs /mnt/user fuse.shfs rw,nosuid,nodev,noatime,allow_other 0 0
+/dev/sdc1 /mnt/disks/Media\040Backup btrfs rw,noatime 0 0
+/dev/md1 /mnt/disk1 xfs rw,noatime,attr2,inode64 0 0

@@ -1,0 +1,10 @@
+MemTotal:        8123456 kB
+MemFree:          123456 kB
+Buffers:           23456 kB
+Cached:          2000000 kB
+SReclaimable:     100000 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Bogus line without colon
+Broken:        not-a-number kB
+HugePages_Total:       0

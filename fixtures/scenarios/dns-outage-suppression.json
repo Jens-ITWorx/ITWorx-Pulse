@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "dns-outage-suppression",
+  "name": "DNS outage with downstream suppression",
+  "description": "Many services fail name resolution due to one DNS dependency.",
+  "initialState": {
+    "dns": {
+      "status": "up"
+    },
+    "services": {
+      "up": 20
+    }
+  },
+  "timeline": [
+    {
+      "atSeconds": 30,
+      "action": "set-probe-result",
+      "payload": {
+        "probe": "dns-primary",
+        "success": false,
+        "error": "timeout"
+      }
+    },
+    {
+      "atSeconds": 40,
+      "action": "set-probe-result",
+      "payload": {
+        "probeGroup": "dependent-http",
+        "success": false,
+        "error": "dns"
+      }
+    }
+  ],
+  "expectedOutcomes": [
+    {
+      "bySeconds": 180,
+      "assertion": "One primary DNS/network incident is created."
+    },
+    {
+      "bySeconds": 180,
+      "assertion": "Downstream service alerts are visible but suppressed/grouped rather than individually notified."
+    }
+  ]
+}

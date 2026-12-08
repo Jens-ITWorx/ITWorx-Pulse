@@ -1,0 +1,4 @@
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /run tmpfs rw 0 0
+short line

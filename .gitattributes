@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.zip binary
+
+# Keep release/source archives focused on product source and public documentation.
+/.agents export-ignore
+/.codex export-ignore
+/MASTER_PROMPT.txt export-ignore
+/planning export-ignore
+/artifacts/evidence export-ignore
+/AUDIT.md export-ignore
+/PACKAGE_REPORT.md export-ignore

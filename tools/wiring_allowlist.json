@@ -1,0 +1,4 @@
+{
+  "description": "Packages that tools/check_wiring.py has confirmed are implemented but not yet reachable from a running binary (cmd/api, cmd/worker, cmd/agent, cmd/migrate). Every entry requires a 'reason' and a tracking 'task' id — this list makes wiring debt visible, it does not forgive it. Remove an entry as soon as the referenced task wires its package to an entry point; check_wiring.py reports any entry that has become reachable as stale and fails until it is removed.",
+  "entries": []
+}
