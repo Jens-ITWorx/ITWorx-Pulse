@@ -48,9 +48,6 @@ try {
 
   Write-Host '== agent snapshot -> discovery -> inventory ==' -ForegroundColor Cyan
 @'
-INSERT INTO data_sources (id,type,name,configuration_ref)
-VALUES ('b1011111-1111-4111-8111-111111111111','unraid','Smoke container agent','smoke/container-agent')
-ON CONFLICT (id) DO NOTHING;
 INSERT INTO agent_snapshots (agent_id,capability,observed_at,received_at,payload)
 VALUES (
   'pulse-smoke-agent',

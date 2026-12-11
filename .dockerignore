@@ -1,6 +1,7 @@
 .git
 .codex
 .agents
+.claude
 node_modules
 **/node_modules
 dist
@@ -8,7 +9,7 @@ dist
 bin
 tmp
 coverage
-artifacts/evidence
+artifacts
 backups
 .env
 .env.*

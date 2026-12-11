@@ -24,8 +24,9 @@ import { InventoryPage } from './InventoryPage';
 import { EventsPage } from './EventsPage';
 import { NotFoundPage } from './NotFoundPage';
 import { formatDateTime } from './locale';
+import { ReadingBar } from './ReadingBar';
 import { installSessionWatcher, onUnauthenticated } from './auth';
-import { AuthNoticeBanner, SignInButton } from './SignIn';
+import { AccessLanding, SignInButton, useAuthNotice } from './SignIn';
 import { aggregateStatus, refreshSystemStatus, statusProblems, useSystemStatus } from './systemStatus';
 import { operationalStorageState, presentComponent, presentReason, presentStatus } from './presentation';
 import { wallboardPlacement, wallboardSlideIndex } from './wallboardLayout';
@@ -34,7 +35,7 @@ import { operatorRangeSelection, setOperatorRangePreset, useOperatorContext, typ
 import { containerSignalTone, signalToneFromState, signalToneRank, sourceSignalTone, worstSignalTone, type SignalTone } from './overviewSignals';
 import { spatialStyle } from './dashboardSpatial';
 import { readSessionCapabilities } from './sessionClient';
-import { navigation, navigate, OperatorAppShell } from './AppShell';
+import { navigate, OperatorAppShell, WorkspaceActions } from './AppShell';
 import { SettingsPage } from './SettingsPage';
 import { ApiProblemError, requestJSON } from './apiClient';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
@@ -59,7 +60,7 @@ function PageIntro({ eyebrow, title, intro }: { eyebrow: string; title: string; 
 }
 
 type OverviewSource = { state?: string; freshness?: string; reason?: string };
-type OverviewHost = { identity?: { name?: string }; cpu?: { totalPercent?: number }; memory?: { utilizationPercent?: number }; source?: OverviewSource };
+type OverviewHost = { identity?: { name?: string }; cpu?: { totalPercent?: number; perCore?: number[] }; memory?: { utilizationPercent?: number }; source?: OverviewSource };
 type OverviewContainer = { id?: string; state?: string; health?: string; intentionalStop?: boolean };
 type OverviewPool = { id: string; name: string; state: string; capacitySeverity?: string; utilizationPercent: number };
 type OverviewService = { id: string; name: string; state: string };
@@ -335,25 +336,62 @@ function OverviewPage() {
   ];
   const hasSignalAttention = signalStages.some((stage) => stage.tone === 'critical' || stage.tone === 'attention');
   const hasSignalUncertainty = signalStages.some((stage) => stage.tone === 'stale' || stage.tone === 'unknown');
-  const heading = hasSignalAttention || problems.length > 0 || (poolUsage != null && poolUsage >= 90) ? copy.overview.attentionTitle : hasSignalUncertainty ? copy.overview.unknownTitle : copy.overview.title;
+  const heading = status.state === 'degraded' || hasSignalAttention || problems.length > 0 || (poolUsage != null && poolUsage >= 90) ? copy.overview.attentionTitle : hasSignalUncertainty || status.tone !== 'ready' ? copy.overview.unknownTitle : copy.overview.title;
+  const headlineTone = signalStages.some((stage) => stage.tone === 'critical') ? 'critical' : heading === copy.overview.attentionTitle ? 'attention' : hasSignalUncertainty || status.tone !== 'ready' ? 'unknown' : 'healthy';
   return <div className="command-overview">
-    <header className="overview-heading"><div><p className="eyebrow">{copy.overview.eyebrow}</p><h1>{heading}</h1><p className="intro">{copy.overview.intro}</p></div><div className="overview-heading-status"><StatusBadge label={status.label} tone={status.tone} /><small>{snapshot.status ? formatDateTime(snapshot.status.generatedAt) : copy.overview.statusLoading}</small></div></header>
-    <section className="source-health-strip" aria-label={copy.overview.sourceLag} tabIndex={0}>
-      {sourceLags.slice(0, 6).map((source) => <span className={'health-chip health-chip--' + source.state} key={source.sourceId}><span aria-hidden="true">{source.state === 'healthy' ? '✓' : source.state === 'degraded' ? '!' : '?'}</span><strong>{presentComponent(source.sourceId)}</strong><small>{presentStatus(source.state)}</small></span>)}
-      {sourceLags.length === 0 && <span className="health-chip health-chip--unknown"><span aria-hidden="true">?</span><strong>{copy.overview.sourceLag}</strong><small>{copy.overview.unknown}</small></span>}
-    </section>
+    <header className="overview-heading overview-lead" data-tone={headlineTone}>
+      <div className="overview-lead-copy">
+        <p className="eyebrow">{copy.shell.serverOverview}</p>
+        <h1>{heading}</h1>
+        <p className="overview-lead-detail">{problems.length ? problems.length + ' ' + (problems.length === 1 ? copy.shell.singleIssue : copy.overview.problems.toLocaleLowerCase('nl-BE')) : status.detail}</p>
+        <div className="overview-lead-actions">
+          <a className="button" href="/explore">{copy.shell.inspectMetrics} <span aria-hidden="true">↗</span></a>
+          <a className="button button--secondary" href="/dashboards">{copy.shell.openWorkspace}</a>
+          <details className="overview-display">
+            <summary>{copy.shell.viewOptions}</summary>
+            <WorkspaceActions pageLabel={copy.navigation.overview} currentPath={window.location.pathname + window.location.search} />
+          </details>
+        </div>
+      </div>
+      <section className="overview-source-panel" aria-label={copy.shell.sourceHealth}>
+        <a className="overview-source-link" href="/status">{copy.shell.sourceHealth}<span aria-hidden="true">↗</span></a>
+        <div className="source-health-strip" aria-label={copy.overview.sourceLag} tabIndex={0}>
+          {sourceLags.slice(0, 6).map((source) => {
+            const state = status.stale ? 'stale' : source.state;
+            return <span className={'health-chip health-chip--' + state} key={source.sourceId}>
+              <span aria-hidden="true">{state === 'healthy' ? '✓' : state === 'degraded' ? '!' : '?'}</span>
+              <strong>{presentComponent(source.sourceId)}</strong><small>{presentStatus(state)}</small>
+            </span>;
+          })}
+          {sourceLags.length === 0 && <span className="health-chip health-chip--unknown"><span aria-hidden="true">?</span><strong>{copy.overview.sourceLag}</strong><small>{copy.overview.unknown}</small></span>}
+        </div>
+        <small>{snapshot.status ? <>{copy.shell.stamped} <time dateTime={snapshot.status.generatedAt}>{formatDateTime(snapshot.status.generatedAt)}</time></> : copy.shell.noTimestamp}</small>
+      </section>
+    </header>
     <section className="overview-kpi-grid instrument-band" aria-label={copy.overview.metrics}>
-      <article className="overview-kpi instrument-cell"><p>{copy.overview.cpu}</p><strong>{hostUsable ? metric(overview.host?.cpu?.totalPercent) : '—'}</strong><small>{hostUsable ? presentStatus(overview.host?.source?.freshness ?? 'unknown') : signalResourceLabel(overview.resources.host, hostTone)}</small></article>
-      <article className="overview-kpi instrument-cell"><p>{copy.overview.memory}</p><strong>{hostUsable ? metric(overview.host?.memory?.utilizationPercent) : '—'}</strong><small>{hostUsable ? overview.host?.identity?.name ?? copy.overview.unknown : signalResourceLabel(overview.resources.host, hostTone)}</small></article>
-      <article className="overview-kpi instrument-cell"><p>{copy.overview.storage}</p><strong>{poolsUsable ? (overview.poolsPartial && poolUsage != null ? `≥${metric(poolUsage)}` : metric(poolUsage)) : '—'}</strong><small>{poolsUsable ? `${overview.poolTotal} ${copy.navigation.pools.toLowerCase()}` : signalResourceLabel(overview.resources.pools, storageTone)}</small></article>
-      <article className="overview-kpi instrument-cell"><p>{copy.overview.services}</p><strong>{servicesUsable ? boundedRatio(availableServices, overview.serviceTotal, overview.servicesPartial) : '—'}</strong><small>{overview.resources.services !== 'ready' ? signalResourceLabel(overview.resources.services, serviceTone) : !serviceConfigured ? copy.overview.signalPathNotConfigured : overview.servicesPartial ? copy.overview.signalPathPartial : copy.overview.available}</small></article>
+      {[
+        { label: copy.overview.cpu, value: hostUsable ? metric(overview.host?.cpu?.totalPercent) : '—', percent: hostUsable ? overview.host?.cpu?.totalPercent : null, detail: hostUsable ? presentStatus(overview.host?.source?.freshness ?? 'unknown') : signalResourceLabel(overview.resources.host, hostTone), href: '/explore?metric=host.cpu.utilization' },
+        { label: copy.overview.memory, value: hostUsable ? metric(overview.host?.memory?.utilizationPercent) : '—', percent: hostUsable ? overview.host?.memory?.utilizationPercent : null, detail: hostUsable ? overview.host?.identity?.name : signalResourceLabel(overview.resources.host, hostTone), href: '/explore?metric=host.memory.utilization' },
+        { label: copy.overview.storage, value: poolsUsable ? (overview.poolsPartial && poolUsage != null ? `≥${metric(poolUsage)}` : metric(poolUsage)) : '—', percent: poolsUsable ? poolUsage : null, detail: poolsUsable ? `${overview.poolTotal} ${copy.navigation.pools.toLowerCase()}` : signalResourceLabel(overview.resources.pools, storageTone), href: '/storage' },
+        { label: copy.overview.services, value: servicesUsable ? boundedRatio(availableServices, overview.serviceTotal, overview.servicesPartial) : '—', percent: servicesUsable && !overview.servicesPartial && overview.serviceTotal > 0 ? 100 * availableServices / overview.serviceTotal : null, detail: servicesUsable && !overview.servicesPartial ? copy.overview.available : signalStages.find((stage) => stage.id === 'services')?.statusLabel, href: '/services' },
+      ].map((item) => <a className="overview-kpi instrument-cell resource-tile" key={item.href} href={item.href}>
+        <p>{item.label}</p><strong>{item.value}</strong><small>{item.detail}</small>
+        <span className="resource-track" aria-hidden="true">{typeof item.percent === 'number' && Number.isFinite(item.percent) && <i style={{ width: Math.max(0, Math.min(100, item.percent)) + '%' }} />}</span>
+      </a>)}
     </section>
     <section className="overview-layout">
+      <article className="card host-load-panel">
+        <div className="card-heading"><div><h2>{copy.overview.coreLoad}</h2></div><a className="history-link" href="/explore?metric=host.cpu.utilization">{copy.overview.cpuHistory} <span aria-hidden="true">↗</span></a></div>
+        {hostUsable && Array.isArray(overview.host?.cpu?.perCore) && overview.host.cpu.perCore.length > 0
+          ? <div className="core-plot"><div className="core-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div><div className="core-load-bars">{overview.host.cpu.perCore.slice(0, 128).map((value, index) => <div key={index} title={`CPU ${index} · ${metric(value)}`}><span className="core-column" aria-hidden="true">{Number.isFinite(value) && <i style={{ height: Math.min(100, Math.max(0, value)) + '%' }} />}</span><span className="sr-only">CPU {index}: {metric(value)}</span></div>)}</div><small className="core-axis">CPU 0 <span>CPU {Math.min(overview.host.cpu.perCore.length, 128) - 1}</span></small></div>
+          : <p className="card-copy">{copy.overview.coreUnavailable}</p>}
+      </article>
       <article className="card focus-panel action-queue" aria-labelledby="overview-actions-title"><div className="card-heading"><div><p className="card-kicker">{copy.overview.actionQueue}</p><h2 id="overview-actions-title">{copy.overview.problems}</h2></div><span className="queue-count">{problems.length}</span></div>{problems.length ? <ol>{problems.map((problem, index) => <li key={problem.id}><button className="problem-link" type="button" onClick={() => navigate(problem.route)}><span className="queue-severity">{index === 0 ? '!' : '?'}</span><span><strong>{problem.label}</strong><small>{problem.reason}</small></span><span className="problem-link-arrow" aria-hidden="true">→</span></button></li>)}</ol> : <p className="card-copy">{resourcesLoading ? copy.overview.loadingResources : copy.overview.noProblems}</p>}<div className="overview-status-actions">{overviewNeedsAuthentication && <SignInButton />}<button className="button button--secondary" type="button" onClick={() => { refreshSystemStatus(); refreshOverview(); }}>{copy.overview.retry}</button><button className="button button--secondary" type="button" onClick={() => navigate('/status')}>{copy.overview.openStatus}</button></div></article>
-      <OperationalSignalPath stages={signalStages} onNavigate={navigate} />
-      <article className="card overview-table-card capacity-plane" aria-labelledby="pool-overview-title"><div className="card-heading"><div><p className="card-kicker">{copy.overview.storagePools}</p><h2 id="pool-overview-title">{copy.overview.capacity}</h2></div><button className="text-action" type="button" onClick={() => navigate('/pools')}>{copy.overview.viewAll}</button></div>{overview.resources.pools !== 'ready' ? <p className="card-copy">{resourceStateDetail(overview.resources.pools)}</p> : poolSourceTone !== 'healthy' ? <p className="card-copy">{copy.overview.resourceStaleDetail}</p> : overview.pools.length ? <ul className="overview-data-list">{overview.pools.slice(0, 5).map((pool) => { const state = operationalStorageState(pool.state, pool.capacitySeverity); return <li key={pool.id}><button className="problem-link" type="button" onClick={() => navigate('/pools/' + encodeURIComponent(pool.id))}><span><strong>{pool.name}</strong><small>{presentStatus(state)} · device-health {presentStatus(pool.state).toLowerCase()}</small></span><span className="mono-value">{metric(pool.utilizationPercent)}</span><span className="problem-link-arrow" aria-hidden="true">→</span></button></li>; })}</ul> : <p className="card-copy">{copy.overview.noPools}</p>}</article>
+      <article className="card overview-table-card capacity-plane" aria-labelledby="pool-overview-title"><div className="card-heading"><div><p className="card-kicker">{copy.overview.storagePools}</p><h2 id="pool-overview-title">{copy.overview.capacity}</h2></div><button className="text-action" type="button" onClick={() => navigate('/pools')}>{copy.overview.viewAll}</button></div>{overview.resources.pools !== 'ready' ? <p className="card-copy">{resourceStateDetail(overview.resources.pools)}</p> : poolSourceTone !== 'healthy' ? <p className="card-copy">{copy.overview.resourceStaleDetail}</p> : overview.pools.length ? <ul className="overview-data-list">{overview.pools.slice(0, 5).map((pool) => { const state = operationalStorageState(pool.state, pool.capacitySeverity); return <li key={pool.id}><button className="problem-link" type="button" onClick={() => navigate('/pools/' + encodeURIComponent(pool.id))}><span><strong>{pool.name}</strong><small>{presentStatus(state)} · device-health {presentStatus(pool.state).toLowerCase()}</small></span><span className="mono-value">{metric(pool.utilizationPercent)}</span><span className="problem-link-arrow" aria-hidden="true">→</span>
+      <ReadingBar value={pool.utilizationPercent} tone={state === 'critical' || state === 'faulted' ? 'critical' : state === 'attention' || state === 'degraded' ? 'attention' : 'neutral'} /></button></li>; })}</ul> : <p className="card-copy">{copy.overview.noPools}</p>}</article>
       <article className="card context-inspector overview-table-card workload-inspector" aria-labelledby="workload-overview-title"><div className="card-heading"><div><p className="card-kicker">Nu</p><h2 id="workload-overview-title">{copy.navigation.containers}</h2></div><button className="text-action" type="button" onClick={() => navigate('/containers')}>{copy.overview.viewAll}</button></div><div className="workload-summary"><strong>{containersUsable ? `${overview.containersPartial ? '≥' : ''}${runningContainers}` : '—'}</strong><span>{copy.overview.running}</span><strong>{containersUsable && !overview.containersPartial ? Math.max(0, overview.containerTotal - runningContainers) : '—'}</strong><span>{copy.overview.other}</span></div><p className="card-copy">{overview.resources.containers !== 'ready' ? resourceStateDetail(overview.resources.containers) : containerSourceTone !== 'healthy' ? copy.overview.resourceStaleDetail : overview.containersPartial ? copy.overview.resourcePartialDetail : overview.containerTotal > 0 ? `${runningContainers} van ${overview.containerTotal} ${copy.overview.containersRunning}.` : copy.overview.signalPathNoWorkloads}</p><dl className="overview-now-list"><div><dt>{copy.overview.cpu}</dt><dd>{hostUsable ? metric(overview.host?.cpu?.totalPercent) : '—'}</dd></div><div><dt>{copy.overview.memory}</dt><dd>{hostUsable ? metric(overview.host?.memory?.utilizationPercent) : '—'}</dd></div><div><dt>Bron</dt><dd>{hostUsable ? presentStatus(overview.host?.source?.freshness ?? 'unknown') : signalResourceLabel(overview.resources.host, hostTone)}</dd></div></dl></article>
       <article className="card overview-table-card incident-queue" aria-labelledby="incident-overview-title"><div className="card-heading"><div><p className="card-kicker">{copy.overview.recentIncidents}</p><h2 id="incident-overview-title">{copy.navigation.incidents}</h2></div><button className="text-action" type="button" onClick={() => navigate('/incidents')}>{copy.overview.viewAll}</button></div>{overview.resources.incidents !== 'ready' ? <p className="card-copy">{resourceStateDetail(overview.resources.incidents)}</p> : orderedIncidents.length ? <ul className="overview-data-list">{orderedIncidents.slice(0, 5).map((incident) => <li key={incident.id}><button className="problem-link" type="button" onClick={() => navigate('/incidents/' + encodeURIComponent(incident.id))}><span className={'incident-dot incident-dot--' + incident.severity} aria-hidden="true" /><span><strong>{incident.title}</strong><small>{formatDateTime(incident.startedAt)}</small></span><span className="problem-link-arrow" aria-hidden="true">→</span></button></li>)}</ul> : <p className="card-copy">{copy.overview.noIncidents}</p>}</article>
+      <OperationalSignalPath stages={signalStages} onNavigate={navigate} />
     </section>
   </div>;
 }
@@ -728,16 +766,17 @@ function Page({ route }: { route: RoutePath }) {
 
 function App() {
   const [route, setRoute] = useState<RoutePath>(() => routeFromLocation(window.location.pathname));
-  const shellStatus = aggregateStatus(useSystemStatus());
-  useEffect(() => { const handleNavigation = () => setRoute(routeFromLocation(window.location.pathname)); window.addEventListener('popstate', handleNavigation); return () => window.removeEventListener('popstate', handleNavigation); }, []);
+  const systemStatus = useSystemStatus();
+  const notice = useAuthNotice();
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
   useEffect(() => {
-    const mobileMenu = document.querySelector<HTMLDetailsElement>('.mobile-more');
-    if (mobileMenu?.open) mobileMenu.open = false;
-  }, [route]);
-  const currentNavigation = navigation.find((item) => item.path === route)
-    ?? navigation.find((item) => item.path !== '/' && route.startsWith(item.path + '/'))
-    ?? navigation[0];
+    if (systemStatus.state !== 'loading') setInitialCheckDone(true);
+  }, [systemStatus.state]);
+  const shellStatus = aggregateStatus(systemStatus);
+  useEffect(() => { const handleNavigation = () => setRoute(routeFromLocation(window.location.pathname)); window.addEventListener('popstate', handleNavigation); return () => window.removeEventListener('popstate', handleNavigation); }, []);
   if (route === '/wallboard') return <div className="app-shell app-shell--wallboard"><a className="skip-link" href="#main-content">{copy.accessibility.skipToContent}</a><main id="main-content" className="content"><RouteErrorBoundary resetKey={route}><Page route={route} /></RouteErrorBoundary></main></div>;
-  return <OperatorAppShell route={route} shellStatus={shellStatus} currentNavigation={currentNavigation}><AuthNoticeBanner /><RouteErrorBoundary resetKey={route}><Page route={route} /></RouteErrorBoundary></OperatorAppShell>;
+  if (systemStatus.state === 'unauthorized' || notice) return <AccessLanding notice={notice} checking={false} />;
+  if (!initialCheckDone && systemStatus.state === 'loading') return <AccessLanding notice={null} checking />;
+  return <OperatorAppShell route={route} shellStatus={shellStatus}><RouteErrorBoundary resetKey={route}><Page route={route} /></RouteErrorBoundary></OperatorAppShell>;
 }
 export default App;

@@ -2,28 +2,19 @@
 
 ## Repository shape
 
-Target:
-
 ```text
-apps/
-  web/
-  api/
-  worker/
-  agent/
-packages/
-  contracts/
-  ui/
-  test-fixtures/
-internal/
-  domain modules or Go internal packages
-config/
-deploy/
-tests/
-docs/
-artifacts/evidence/
+apps/web/        React + TypeScript dashboard application
+cmd/             Go entry points: api, worker, agent, migrate
+internal/        Go domain, adapters, storage and runtime packages
+config/          Example configuration validated against specs/
+specs/           JSON Schemas and the API route contract
+fixtures/        Deterministic telemetry and failure scenarios
+deploy/          Dockerfiles, Compose profiles and nginx configuration
+scripts/, tools/ Build, verification and repository checks
+docs/            Architecture, product, engineering and operations docs
 ```
 
-Codex may refine the shape through an ADR, but privilege boundaries and clear ownership must remain.
+Changes to this shape go through an ADR; privilege boundaries and clear ownership must remain.
 
 ## General
 
@@ -40,16 +31,16 @@ Codex may refine the shape through an ADR, but privilege boundaries and clear ow
 
 ## Git and commits
 
-- Focused commits aligned to task IDs.
-- Commit message format: `<TASK_ID>: <imperative summary>`.
+- Focused commits with a clear scope.
+- Commit message format: Conventional Commits, e.g. `fix(web): keep stale charts marked Unknown`.
 - Do not rewrite shared history.
 - No force push or destructive reset.
-- Keep generated evidence out of commits only when too large; summaries remain.
+- Keep generated test output, screenshots and soak data out of Git.
 - Tag releases only after final acceptance.
 
 ## Go
 
-- Current supported stable Go version selected during M0 and recorded.
+- The supported Go version is pinned in `go.mod` and CI.
 - `go fmt`, `go vet`, static analysis and tests required.
 - Context propagated through I/O boundaries.
 - Errors wrapped with operation context.
@@ -120,6 +111,5 @@ Behavioral changes update:
 - relevant specification;
 - API/schema;
 - runbook if operational;
-- evidence;
-- current state;
+- changelog;
 - ADR when architectural.

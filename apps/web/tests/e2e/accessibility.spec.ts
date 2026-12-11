@@ -92,13 +92,14 @@ test('overview exposes degraded/unknown state and passes axe', async ({ page }, 
     await expect(page.locator('.desktop-navigation')).toBeVisible();
     const rail = await page.locator('.sidebar').boundingBox();
     const commandHeader = await page.locator('.operator-command-bar').boundingBox();
-    expect(rail?.width).toBeLessThanOrEqual(72);
+    expect(rail?.width).toBeGreaterThanOrEqual(180);
+    expect(rail?.width).toBeLessThanOrEqual(250);
+    await expect(page.locator('.desktop-navigation .nav-link').first().locator('span').last()).toBeVisible();
     expect(commandHeader?.height).toBeGreaterThanOrEqual(48);
     await expect(page.locator('.overview-kpi')).toHaveCount(4);
     await expect(page.locator('.source-health-strip')).toHaveAttribute('tabindex', '0');
-    await expect(page.locator('.nav-group')).toHaveCount(6);
-    await expect(page.locator('.nav-group').first()).toHaveAttribute('open', '');
-    await expect(page.locator('.nav-group').filter({ hasText: 'Infrastructuur' })).not.toHaveAttribute('open', '');
+    await expect(page.locator('.nav-section')).toHaveCount(4);
+    await expect(page.getByRole('navigation', { name: 'Hoofdnavigatie' }).getByRole('link', { name: 'Opslagkaart' })).toBeVisible();
   }
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toBeVisible();
@@ -116,8 +117,7 @@ test('navigation reaches the storage domain in at most two actions', async ({ pa
   if (testInfo.project.name === 'mobile-chromium') {
     await page.getByRole('link', { name: 'Opslag' }).click();
   } else {
-    await page.locator('.nav-group').filter({ hasText: 'Infrastructuur' }).locator('summary').click();
-    await page.getByRole('link', { name: /Opslagkaart/ }).click();
+    await page.getByRole('navigation', { name: 'Hoofdnavigatie' }).getByRole('link', { name: 'Opslagkaart' }).click();
   }
   await expect(page).toHaveURL(/\/storage$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

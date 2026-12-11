@@ -120,6 +120,11 @@ test('real stack serves collector data through database, API and UI', async ({ p
   }
   expect(runtimeFailures).toEqual([]);
   await page.addInitScript((id) => window.localStorage.setItem(`pulse.dashboard.view.${id}.range`, 'live'), dashboardId);
+  await page.goto('/explore?metric=host.cpu.utilization');
+  await expect(page.getByLabel('Meetbron')).toHaveValue('smoke-host');
+  await expect(page.getByRole('img', { name: /Tijdreeks/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /host.memory.utilization/ })).toBeDisabled();
+  expect(runtimeFailures).toEqual([]);
   const metricResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/metrics/query-range');
   await page.goto('/dashboards/' + dashboardId);
   await expect(page.getByRole('heading', { name: 'Real-stack CPU' })).toBeVisible();

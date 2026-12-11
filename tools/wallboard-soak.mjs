@@ -7,7 +7,7 @@ const requireFromWebWorkspace = createRequire(new URL('../apps/web/package.json'
 const { chromium } = requireFromWebWorkspace('@playwright/test');
 
 const baseURL = process.env.PULSE_SOAK_BASE_URL;
-const outputDirectory = path.resolve(process.env.PULSE_SOAK_OUTPUT_DIR ?? 'artifacts/evidence/M10-14/raw');
+const outputDirectory = path.resolve(process.env.PULSE_SOAK_OUTPUT_DIR ?? 'artifacts/wallboard-soak');
 const durationHours = Number(process.env.PULSE_SOAK_DURATION_HOURS ?? '24');
 const sampleSeconds = Number(process.env.PULSE_SOAK_SAMPLE_SECONDS ?? '60');
 const reconnectSeconds = Number(process.env.PULSE_SOAK_RECONNECT_SECONDS ?? '3600');

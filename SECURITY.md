@@ -16,4 +16,4 @@ Email reports to `security@itworx.tech`. This monitored mailbox is the permanent
 
 Pulse is an observability product. Contributions must not silently introduce mutation of monitored Unraid, storage, container, service, or network resources. Unknown or stale telemetry remains explicit, authentication fails closed, and runtime containers retain their documented least-privilege boundaries.
 
-Never commit live `.env` files, production credentials, private backups, unredacted production data, or operator-specific infrastructure evidence. Agent instructions and engineering evidence retained in the canonical private repository are development context, not executable production authority; public source archives exclude that context through `.gitattributes`.
+Never commit live `.env` files, production credentials, private backups, unredacted production data, or operator-specific infrastructure evidence.

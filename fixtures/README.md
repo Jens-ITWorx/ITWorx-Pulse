@@ -2,7 +2,7 @@
 
 `fixtures/scenarios/` defines failure and recovery behavior without touching the real server.
 
-Codex must build a telemetry simulator/fake sources capable of:
+The telemetry simulator and fake sources built on these fixtures support:
 - serving Prometheus-compatible query/metadata responses or a suitable deterministic adapter;
 - exposing Unraid/inventory snapshots;
 - emitting normalized events;

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Validate starter JSON Schemas and their canonical examples.
+"""Validate the JSON Schemas under specs/ against their canonical examples.
 
-Requires the development-only `jsonschema` package. The core `projectctl.py`
-remains standard-library-only so repository state can be recovered first.
+Requires the development-only `jsonschema` package (see requirements-dev.txt).
 """
 
 from __future__ import annotations
@@ -53,10 +52,6 @@ def main() -> int:
         ("config/alerts/default-rules.example.json", "specs/alert-rule-set.schema.json"),
         ("config/probes/probe.example.json", "specs/probe.schema.json"),
     ]
-    # The canonical private repository validates its implementation ledger. The
-    # curated public-source export deliberately excludes private planning state.
-    if (ROOT / "planning" / "task-ledger.json").exists():
-        checks.insert(0, ("planning/task-ledger.json", "specs/task-ledger.schema.json"))
     checks.extend(
         (path.relative_to(ROOT).as_posix(), "specs/simulator-scenario.schema.json")
         for path in sorted((ROOT / "fixtures" / "scenarios").glob("*.json"))

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { buildSoakSummary } from './wallboard-soak-analysis.mjs';
 
-const directory = path.resolve(process.argv[2] ?? 'artifacts/evidence/M10-14/raw');
+const directory = path.resolve(process.argv[2] ?? 'artifacts/wallboard-soak');
 
 async function readJSON(name) {
   return JSON.parse(await readFile(path.join(directory, name), 'utf8'));

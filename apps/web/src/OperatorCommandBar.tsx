@@ -139,7 +139,7 @@ function useOperationalSearch(query: string): { loading: boolean; items: Operati
   return state;
 }
 
-export function OperatorCommandBar({ routeLabel, navigation, onNavigate }: { routeLabel: string; navigation: readonly NavigationEntry[]; onNavigate: (path: string) => void }) {
+export function OperatorCommandBar({ navigation, onNavigate }: { navigation: readonly NavigationEntry[]; onNavigate: (path: string) => void }) {
   const operator = useOperatorContext();
   const snapshot = useSystemStatus();
   const aggregate = aggregateStatus(snapshot);
@@ -151,10 +151,8 @@ export function OperatorCommandBar({ routeLabel, navigation, onNavigate }: { rou
   const search = useEntitySearch(query);
   const operationalSearch = useOperationalSearch(query);
   const workspace = useWorkspaceItems();
-  const currentParams = new URLSearchParams(window.location.search);
-  const activeFilters = [...currentParams.keys()].filter((key) => !['range', 'from', 'to', 'interval', 'refresh'].includes(key)).length;
-  const sourceTotal = snapshot.status?.sourceLag.length ?? 0;
-  const healthySources = snapshot.status?.sourceLag.filter((source) => source.state === 'healthy').length ?? 0;
+  const sourceTotal = snapshot.status?.sourceLag?.length ?? 0;
+  const healthySources = snapshot.status?.sourceLag?.filter((source) => source.state === 'healthy').length ?? 0;
   const transportConnected = snapshot.state === 'ready' && !aggregate.stale;
   const transportReachable = snapshot.state === 'unauthorized' || snapshot.state === 'forbidden';
   const transportLabel = aggregate.stale ? copy.operator.stale : transportConnected ? copy.operator.connected : transportReachable ? copy.operator.reachable : snapshot.state === 'loading' ? copy.operator.connecting : copy.operator.unavailable;
@@ -197,7 +195,7 @@ export function OperatorCommandBar({ routeLabel, navigation, onNavigate }: { rou
   const release = snapshot.status?.release?.version || snapshot.status?.version;
 
   return <header className="operator-command-bar" aria-label={copy.operator.commandBar}>
-    <div className="operator-identity"><span className="operator-server-mark" aria-hidden="true">P</span><span className="operator-server-copy"><small>{copy.operator.server}{shell.environment ? ` · ${shell.environment}` : ''}</small><strong>{serverName}</strong></span><span className="operator-divider" aria-hidden="true" /><span className="operator-route"><small>{copy.operator.currentPage}</small><strong>{routeLabel}</strong></span></div>
+    <div className="operator-identity"><span className="operator-server-mark" aria-hidden="true">P</span><span className="operator-server-copy"><small>{copy.operator.server}{shell.environment ? ` · ${shell.environment}` : ''}</small><strong>{serverName}</strong></span></div>
     <div className="operator-truth" aria-label={copy.operator.operationalTruth}><span className={'operator-truth-item ' + (transportConnected ? 'operator-truth-item--ready' : '')}><span aria-hidden="true">●</span><span><small>{copy.operator.transport}</small><strong>{transportLabel}</strong></span></span><span className="operator-truth-item"><span aria-hidden="true">◉</span><span><small>{copy.operator.sources}</small><strong>{snapshot.state === 'ready' && sourceTotal > 0 ? `${healthySources}/${sourceTotal} ${copy.operator.sourcesCurrent}` : copy.operator.sourcesUnknown}</strong></span></span></div>
     <div className="operator-controls">
       <label className="operator-range"><span>{copy.operator.range}</span><select value={operator.range} onChange={(event) => selectRange(event.target.value as OperatorRangePreset)}>{rangeOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
@@ -207,7 +205,6 @@ export function OperatorCommandBar({ routeLabel, navigation, onNavigate }: { rou
       <button type="button" className="operator-search-trigger" onClick={() => { setSearchOpen(true); window.setTimeout(() => searchInput.current?.focus(), 0); }} aria-label={copy.operator.search}><span aria-hidden="true">⌕</span><span>{copy.operator.search}</span><kbd>{copy.operator.searchHint}</kbd></button>
       <button type="button" className="operator-counter" onClick={() => onNavigate('/alerts')} aria-label={`${copy.operator.alerts}: ${shell.unavailable ? copy.systemStatus.unknown : shell.alerts}`}><small>{copy.operator.alerts}</small><strong>{shell.unavailable ? '—' : boundedCount(shell.alerts)}</strong></button>
       <button type="button" className="operator-counter" onClick={() => onNavigate('/incidents')} aria-label={`${copy.operator.incidents}: ${shell.unavailable ? copy.systemStatus.unknown : shell.incidents}`}><small>{copy.operator.incidents}</small><strong>{shell.unavailable ? '—' : boundedCount(shell.incidents)}</strong></button>
-      <span className="operator-filter-state" title={activeFilters ? `${activeFilters} ${copy.operator.filters.toLocaleLowerCase('nl-BE')}` : copy.operator.noFilters}><small>{copy.operator.filters}</small><strong>{activeFilters || '—'}</strong></span>
       <details className="operator-session"><summary><span aria-hidden="true">◎</span><span className="sr-only">{copy.operator.session}</span></summary><div className="operator-session-popover"><strong>{sessionLabel}</strong>{shell.subject && <small>{copy.operator.user}: {shell.subject}</small>}{shell.role && <small>{copy.operator.role}: {shell.role}</small>}{shell.environment && <small>{copy.operator.environment}: {shell.environment}</small>}{release && <small>{copy.operator.release} {release}</small>}{shell.updatedAt && <small>{copy.overview.generated}: {formatDateTime(shell.updatedAt)}</small>}<button type="button" onClick={() => onNavigate('/settings')}>{copy.operator.openSettings}</button>{snapshot.state === 'unauthorized' && <SignInButton />}</div></details>
       <span className="sr-only" aria-live="polite">{aggregate.label}</span>
     </div>

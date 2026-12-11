@@ -1,6 +1,15 @@
 # Changelog
 
-All notable user-facing changes are recorded here. Private deployment evidence and environment-specific rollout details are deliberately excluded.
+All notable user-facing changes are recorded here. Environment-specific rollout details are deliberately excluded.
+
+## Unreleased
+
+- Redesigned sign-in, navigation and the operator home for desktop, tablet and mobile.
+- Made time series interactive with a comparison cursor, thresholds and range zoom.
+- Made storage, workloads, services and incidents more visual and mobile-friendly.
+- Added an owner-operated release and rollback executor for web-only promotions (`tools/pulse_owner_release.py`).
+- Public export commits now describe the actual source changes.
+- Cleaned the repository for publication: removed agent instructions, planning state and deployment evidence, rewrote the README and contributor documentation, and dropped environment-specific rollout records.
 
 ## 1.6.0
 

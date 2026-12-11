@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/itworx/pulse/internal/datasource"
+	"github.com/itworx/pulse/internal/metriccatalog"
 )
 
 type Limits struct {
@@ -54,12 +55,15 @@ type MetricsSink interface {
 }
 
 type Client struct {
-	baseURL *url.URL
-	http    *http.Client
-	limits  Limits
-	sem     chan struct{}
-	mu      sync.Mutex
-	metrics Metrics
+	baseURL        *url.URL
+	http           *http.Client
+	limits         Limits
+	sem            chan struct{}
+	mu             sync.Mutex
+	metrics        Metrics
+	catalogMu      sync.Mutex
+	catalogExpires time.Time
+	catalog        metriccatalog.Observations
 }
 
 func New(baseURL string, httpClient *http.Client, limits Limits) (*Client, error) {

@@ -12,7 +12,7 @@ implementation must satisfy so the compose-side healthcheck already wired in
 `/healthz` costs nothing extra there. `pulse-worker` and `pulse-agent` sit on
 `pulse-internal` only and have no other reason to bind a port; opening one
 solely for a healthcheck would be an unnecessary internal attack surface
-(see `apps/agent/AGENTS.md`: "No generic shell/exec/file-write endpoint" and
+(the agent exposes no generic shell/exec/file-write endpoint, in line with
 the general least-privilege posture of ADR-0005/ADR-0010). A heartbeat file
 on the already-mounted `tmpfs` `/tmp` needs no new port, no new capability,
 and no new listener.
@@ -69,9 +69,8 @@ whatever internal packages they call.
    (DB queries, Unraid/agent-protocol calls, probe dials, notification
    sends) must use a `context` with a timeout well under 10s, and
    long-running job execution must happen in a separate goroutine so the
-   scheduler loop itself stays responsive. This is also required by
-   `apps/worker/AGENTS.md` ("Every job is idempotent, cancellable, bounded
-   and observable") independent of this contract — the two requirements
+   scheduler loop itself stays responsive. This also follows from the worker rule that every job is idempotent,
+   cancellable, bounded and observable, independent of this contract — the two requirements
    reinforce each other: if a call isn't bounded, the loop stalls, the
    heartbeat goes stale, and the container is killed and restarted,
    correctly surfacing the hang instead of hiding it.

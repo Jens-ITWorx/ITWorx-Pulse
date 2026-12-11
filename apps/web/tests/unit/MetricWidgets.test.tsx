@@ -80,6 +80,28 @@ describe('interactive widgets', () => {
     expect(widget.getByRole('list', { name: 'Incident- en meldingsannotaties' })).toHaveTextContent('Opslagincident');
   });
 
+  it('draws configured thresholds and keeps area fills split at missing data', () => {
+    const { container } = render(<MetricWidget {...props({
+      kind: 'timeseries',
+      chartStyle: 'area',
+      visualization: { unit: 'percent', min: 0, max: 100, thresholds: [{ value: 80, color: '#ffc080', label: 'Waarschuwing' }, { value: 90, color: 'var(--accent)' }] },
+      annotations: [{ id: 'outside', label: 'Voor de eerste meting', timestamp: now - 60_000, tone: 'info' }],
+      series: [{ key: 'tower', points: [
+        { ...freshPoint, timestamp: now - 45_000 },
+        { ...freshPoint, timestamp: now - 30_000, value: 85 },
+        { ...freshPoint, timestamp: now - 15_000, value: null },
+        freshPoint,
+      ] }],
+    })} />);
+
+    expect(container.querySelectorAll('.metric-threshold-line')).toHaveLength(1);
+    expect(screen.getByRole('list', { name: 'Drempelwaarden' })).toHaveTextContent('Waarschuwing');
+    expect(container.querySelector('.metric-series-area')?.getAttribute('d')?.match(/M /g)).toHaveLength(1);
+    expect(container.querySelector('.metric-chart-line')?.getAttribute('d')?.match(/M /g)).toHaveLength(2);
+    expect(container.querySelector('.metric-annotation-line')).toBeNull();
+    expect(screen.getByText('Datagat')).toBeVisible();
+  });
+
   it('supports keyboard activation of ranked rows', async () => {
     const onSelect = vi.fn();
     render(<RankedListWidget items={[{ id: 'disk-1', label: 'Disk 1', value: '78%' }]} onSelect={onSelect} />);

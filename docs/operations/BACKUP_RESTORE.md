@@ -94,7 +94,7 @@ rollback. It does not claim that arbitrary future down-migrations are safe.
 
 ## Recovery objectives
 
-Codex must measure and document practical RPO/RTO for the environment. Do not invent guarantees.
+Measure and document the practical RPO/RTO for your environment. Pulse does not promise guarantees beyond what you have tested.
 
 Baseline intent:
 - configuration/incident loss limited by backup schedule;

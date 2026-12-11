@@ -20,24 +20,41 @@ const noticeRank: Record<AuthNoticeKind, number> = { required: 0, expired: 1, ca
  */
 export function SignInButton({ returnPath, label = copy.auth.signIn, variant = 'primary' }: { returnPath?: string; label?: string; variant?: 'primary' | 'secondary' }) {
   const target = returnPath ?? currentReturnPath();
-  return <a className={variant === 'primary' ? 'button' : 'button button--secondary'} href={loginHref(target)} onClick={(event) => { event.preventDefault(); startLogin(target); }}>{label}</a>;
+  return <a className={variant === 'primary' ? 'button' : 'button button--secondary'} href={loginHref(target)} onClick={(event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); startLogin(target); }}>{label}</a>;
 }
 
-/**
- * Shell-level banner for authentication events that are not tied to one page: a
- * 401 on any route, a session that expired mid-session, and a failed or
- * cancelled login redirecting back into the app.
- */
-export function AuthNoticeBanner() {
-  const [notice, setNotice] = useState<AuthNotice | null>(() => consumeAuthNoticeFromUrl());
-  const [dismissedKind, setDismissedKind] = useState<AuthNoticeKind | null>(null);
-  useEffect(() => onUnauthenticated((next) => setNotice((current) => (current && noticeRank[current.kind] >= noticeRank[next.kind]) ? current : next)), []);
-  if (!notice || dismissedKind === notice.kind) return null;
-  const text = noticeCopy[notice.kind];
-  return <div className="auth-banner" role="alert" aria-label={copy.auth.noticeLabel}>
-    <span className="auth-banner-icon" aria-hidden="true">!</span>
-    <div className="auth-banner-text"><strong>{text.title}</strong><span>{text.detail}</span></div>
-    <SignInButton returnPath={notice.returnPath} label={text.action} />
-    <button className="button button--secondary" type="button" onClick={() => setDismissedKind(notice.kind)}>{copy.auth.dismiss}</button>
-  </div>;
+/** Shares the authentication notice between the initial gate and session expiry. */
+export function useAuthNotice() {
+  const [notice, setNotice] = useState<AuthNotice | null>(null);
+  useEffect(() => {
+    const returned = consumeAuthNoticeFromUrl();
+    if (returned) setNotice(returned);
+    return onUnauthenticated((next) => setNotice((current) =>
+      current && noticeRank[current.kind] >= noticeRank[next.kind] ? current : next));
+  }, []);
+  return notice;
+}
+
+export function AccessLanding({ notice, checking }: { notice: AuthNotice | null; checking: boolean }) {
+  const copyForNotice = noticeCopy[notice?.kind ?? 'required'];
+  return <main className="access-landing" id="main-content">
+    <div className="access-card">
+      <div className="access-brand">
+        <span className="brand-mark" aria-hidden="true">P</span>
+        <span>{copy.brand.name}</span>
+      </div>
+      <div className="access-content">
+        <h1>{checking ? copy.auth.checkingTitle : copyForNotice.title}</h1>
+        {checking ? <p role="status">{copy.auth.checkingDetail}</p> : <>
+          <p>{copyForNotice.detail}</p>
+          <SignInButton returnPath={notice?.returnPath} label={copyForNotice.action} />
+          <small>{copy.auth.signInHint}</small>
+        </>}
+      </div>
+    </div>
+    <div className="access-identity">
+      <div className="access-mark" aria-hidden="true"><span>P</span></div>
+      <strong>{copy.auth.workspaceTitle}</strong>
+    </div>
+  </main>;
 }

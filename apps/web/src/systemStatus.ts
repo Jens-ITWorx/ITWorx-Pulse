@@ -110,7 +110,9 @@ export function useSystemStatus(): SystemStatusSnapshot {
   useEffect(() => {
     listeners.add(setValue);
     setValue(snapshot);
-    loadIfStale();
+    queueMicrotask(() => {
+      if (listeners.has(setValue)) loadIfStale();
+    });
     if (!timer) timer = setInterval(() => { requestedAt = Date.now(); void load(); }, REFRESH_MS);
     return () => {
       listeners.delete(setValue);

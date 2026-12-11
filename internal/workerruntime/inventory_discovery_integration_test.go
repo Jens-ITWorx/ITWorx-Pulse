@@ -33,9 +33,6 @@ func TestPostgreSQLDiscoveryPersistsInventoryProvenanceAtTargetScale(t *testing.
 		t.Fatal(err)
 	}
 	sourceID := newID()
-	if _, err := pool.Exec(ctx, `INSERT INTO data_sources (id,type,name,configuration_ref) VALUES ($1,'agent',$2,'integration')`, sourceID, "m12-discovery-"+sourceID); err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cleanupCancel()
@@ -59,10 +56,28 @@ func TestPostgreSQLDiscoveryPersistsInventoryProvenanceAtTargetScale(t *testing.
 	provider := &fakeContainerProvider{snapshot: healthySnapshot(now, items...)}
 	job := DiscoveryJob{
 		SourceID: sourceID, Provider: provider, Aliases: PostgresContainerAliasStore{Pool: pool}, Inventory: repository,
-		Runner: discovery.Runner{Store: discovery.NewMemoryStore(), MaxAttempts: 1},
+		CheckSource: PostgresContainerAliasStore{Pool: pool}.CheckSource,
+		Runner:      discovery.Runner{Store: discovery.NewMemoryStore(), MaxAttempts: 1},
 	}
 	if _, err := job.Run(ctx); err != nil {
 		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		kind    string
+		enabled bool
+		reason  string
+	}{
+		{"prometheus", true, "container_source_type_mismatch"},
+		{"unraid", false, "container_source_disabled"},
+		{"agent", true, ""},
+	} {
+		if _, err := pool.Exec(ctx, "UPDATE data_sources SET type=$2,enabled=$3 WHERE id=$1", sourceID, test.kind, test.enabled); err != nil {
+			t.Fatal(err)
+		}
+		reason, err := job.CheckSource(ctx, sourceID)
+		if err != nil || reason != test.reason {
+			t.Fatalf("existing source %s enabled=%t: reason=%q err=%v", test.kind, test.enabled, reason, err)
+		}
 	}
 	assertInventoryScale := func() {
 		t.Helper()

@@ -100,6 +100,7 @@ const metricLabels: Record<string, string> = {
   'container.memory.used': copy.presentation.metric.containerMemory,
   'storage.disk.temperature': copy.presentation.metric.diskTemperature,
   'storage.disk.temperature.maximum': copy.presentation.metric.maximumDiskTemperature,
+  'storage.pool.utilization.maximum': copy.presentation.metric.maximumPoolUtilization,
   'storage.pool.utilization': copy.presentation.metric.poolUtilization,
   'service.response_time': copy.presentation.metric.serviceResponseTime,
   'service.availability': copy.presentation.metric.serviceAvailability,

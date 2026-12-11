@@ -67,6 +67,9 @@ func (state *counters) prometheus(writer http.ResponseWriter, request *http.Requ
 	state.mu.Unlock()
 	now := float64(time.Now().UTC().Unix())
 	data := map[string]any{"resultType": "vector", "result": []any{map[string]any{"metric": map[string]string{"instance": "smoke-host"}, "value": []any{now, "95"}}}}
+	if request.URL.Path == "/api/v1/query" && strings.Contains(request.URL.Query().Get("query"), `"pulse_capability"`) {
+		data["result"] = []any{map[string]any{"metric": map[string]string{"pulse_capability": "node-exporter.cpu", "instance": "smoke-host"}, "value": []any{now, "1"}}}
+	}
 	if request.URL.Path == "/api/v1/query_range" {
 		data = map[string]any{"resultType": "matrix", "result": []any{map[string]any{"metric": map[string]string{"instance": "smoke-host"}, "values": []any{[]any{now - 60, "90"}, []any{now, "95"}}}}}
 	}

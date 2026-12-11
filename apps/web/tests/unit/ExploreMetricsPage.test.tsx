@@ -10,11 +10,11 @@ const response = { status: 'success', data: { result: [{ metric: { host: 'tower'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); resetOperatorContextForTests(); window.localStorage.clear(); window.history.replaceState({}, '', '/explore'); });
 
-function mockAPI() {
+function mockAPI(bindingCatalog: typeof catalog = catalog) {
   const calls: Array<Record<string, unknown>> = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.endsWith('/api/v1/metrics/catalog')) return new Response(JSON.stringify(catalog), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.endsWith('/api/v1/metrics/catalog')) return new Response(JSON.stringify(bindingCatalog), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (url.includes('/api/v1/incidents') || url.includes('/api/v1/alerts')) return new Response(JSON.stringify({ items: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (url.endsWith('/api/v1/metrics/query-range')) { calls.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify(response), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
     return new Response('', { status: 404 });
@@ -23,6 +23,24 @@ function mockAPI() {
 }
 
 describe('ExploreMetricsPage', () => {
+  it('opens a shared metric after the catalog arrives and restores its source', async () => {
+    window.history.replaceState({}, '', '/explore?metric=host.cpu.utilization&source.host.cpu.utilization=tower-b');
+    const calls = mockAPI({ ...catalog, bindings: catalog.bindings.map((binding) => ({ ...binding, scope: { key: 'serverId', values: ['tower-a', 'tower-b'] } })) });
+    render(<ExploreMetricsPage />);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ metric: 'host.cpu.utilization', scope: { serverId: 'tower-b' } });
+    expect(screen.getByLabelText('Meetbron')).toHaveValue('tower-b');
+  });
+
+  it('explains a removed metric without requesting a range', async () => {
+    window.history.replaceState({}, '', '/explore?metric=removed.metric');
+    const calls = mockAPI();
+    render(<ExploreMetricsPage />);
+    expect(await screen.findByRole('heading', { name: 'Niet beschikbaar' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Sluiten' }));
+    expect(screen.getByRole('heading', { name: 'Selecteer een metric' })).toBeVisible();
+    expect(calls).toHaveLength(0);
+  });
   it('finds and opens a semantic metric without exposing PromQL', async () => {
     const calls = mockAPI(); const user = userEvent.setup();
     render(<ExploreMetricsPage />);

@@ -395,6 +395,9 @@ func run(logger *slog.Logger) error {
 	onboardingHandler := onboardingapi.Handler{Service: onboardingService, Audit: audit.PostgresStore{Pool: pool}}
 	mux.Handle("/api/v1/onboarding", withSession(sessions, auth.Require(auth.PermissionView, onboardingHandler)))
 	metricsHandler := metricsapi.Handler{Registry: registry}
+	if promSource != nil {
+		metricsHandler.Observe = promSource.CatalogObservations
+	}
 	widgetRegistry, err := widget.NewRegistry(widget.DefaultDefinitions())
 	if err != nil {
 		return err

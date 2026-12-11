@@ -54,7 +54,7 @@ test('mobile primary navigation and operational reasons remain readable at 390px
   if (process.env.PULSE_CAPTURE_VISUALS) await page.screenshot({ path: path.resolve('../../artifacts/evidence/M12-06/responsive-mobile-390.png'), fullPage: true });
 });
 
-test('tablet sidebar stays compact and content uses the remaining viewport', async ({ page }, testInfo) => {
+test('tablet sidebar keeps labels and content uses the remaining viewport', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'tablet-chromium', 'Tablet evidence uses the supported 1024px viewport.');
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -62,7 +62,9 @@ test('tablet sidebar stays compact and content uses the remaining viewport', asy
   const workspace = await page.locator('.app-workspace').boundingBox();
   const queue = await page.locator('.action-queue').boundingBox();
   const dataPlane = await page.locator('.signal-path-panel').boundingBox();
+  expect(sidebar?.width).toBeGreaterThanOrEqual(180);
   expect(sidebar?.width).toBeLessThanOrEqual(208);
+  await expect(page.getByRole('navigation', { name: 'Hoofdnavigatie' }).getByRole('link', { name: 'Verkennen' })).toBeVisible();
   expect(workspace?.width).toBeGreaterThanOrEqual(816);
   expect(queue?.width).toBeGreaterThan(300);
   expect(dataPlane?.width).toBeGreaterThan(500);

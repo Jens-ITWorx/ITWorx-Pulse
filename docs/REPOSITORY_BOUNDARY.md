@@ -1,19 +1,20 @@
-# Repository and Release Boundary
+# Repository boundary
 
-The canonical private repository contains both product source and intentional engineering context. These categories have different publication and packaging rules.
+This repository contains product source and durable public documentation only.
 
-## Product source
+## In the repository
 
-Application code, contracts, migrations, deployment templates, tests and public product documentation may enter a reviewed source release when they contain only generic configuration and redistributable assets.
+Application code, contracts and schemas, migrations, deployment templates, synthetic fixtures, tests, design tokens and product, architecture, engineering and operations documentation. Everything here uses generic configuration and redistributable assets.
 
-## Development-only context
+## Never in the repository
 
-`.agents/`, `.codex/`, `planning/`, `MASTER_PROMPT.txt`, detailed audit state and milestone evidence support private development. They remain tracked for continuity but are excluded from `git archive` release output. Machine-local Codex execution policy is not tracked.
+- Runtime data: telemetry, host inventories, dashboards, alerts, incidents, backups, OIDC state and local databases.
+- Secrets: `.env` files, credentials, API tokens, private keys and certificates.
+- Environment-specific deployment records: real hostnames, addresses, paths, identity-provider groups or rollout logs.
+- Local tool workspaces and generated output: AI assistant/agent folders (`.agents/`, `.claude/`, `.codex/`), planning notes, test reports, screenshots and soak output under `artifacts/`.
 
-## Runtime/private data
-
-Telemetry, host inventories, dashboards, alerts, incidents, backups, credentials, OIDC state, local databases and generated heavy evidence must remain outside source control.
+`.gitignore` and `.dockerignore` enforce these rules; `tools/check_secrets.py` and the CI secret scan back them up.
 
 ## Licensing
 
-First-party source code in the repository is licensed under **AGPL-3.0-or-later**; see the root `LICENSE`. Third-party components and assets retain their own terms. A future public release must still use the reviewed parentless export and pass its publication gates; the canonical private history is not itself a publication artifact.
+First-party source is licensed under **AGPL-3.0-or-later**; see the root `LICENSE`. Third-party components and assets retain their own terms.

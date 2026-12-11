@@ -2,7 +2,7 @@ param(
   [ValidateRange(0.01, 168)] [double]$DurationHours = 24,
   [ValidateRange(5, 3600)] [int]$SampleSeconds = 60,
   [ValidateRange(30, 86400)] [int]$ReconnectSeconds = 3600,
-  [string]$OutputDirectory = 'artifacts/evidence/M10-14/raw'
+  [string]$OutputDirectory = 'artifacts/wallboard-soak'
 )
 
 $ErrorActionPreference = 'Stop'

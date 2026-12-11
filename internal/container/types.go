@@ -12,7 +12,7 @@ import (
 
 const (
 	ContractVersion      = "v1"
-	DefaultMaxContainers = 250
+	DefaultMaxContainers = 400
 )
 
 type Limits struct {

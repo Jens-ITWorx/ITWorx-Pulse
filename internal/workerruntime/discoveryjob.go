@@ -22,7 +22,7 @@ import (
 // documented scale target of 150 containers (SYSTEM_ARCHITECTURE section 7) so
 // a normal host is never truncated while a runaway source still cannot flood
 // the database.
-const MaxDiscoveredContainers = 400
+const MaxDiscoveredContainers = container.DefaultMaxContainers
 
 // ContainerAliasRecord is one runtime container as last observed. It carries the
 // reconciliation identity plus the runtime facts lifecycle event derivation
@@ -55,7 +55,8 @@ type InventoryStore interface {
 // array, a volume or the host.
 type DiscoveryJob struct {
 	// SourceID is the data_sources UUID the observations belong to.
-	SourceID string
+	SourceID    string
+	CheckSource func(context.Context, string) (string, error)
 	// Provider supplies the container snapshot.
 	Provider container.Provider
 	// Aliases stores the previous observation used for identity and diffing.
@@ -83,6 +84,15 @@ func (j DiscoveryJob) Run(ctx context.Context) (Outcome, error) {
 	}
 	if j.SourceID == "" {
 		return Outcome{Disabled: true, Reason: "container_source_not_registered"}, nil
+	}
+	if j.CheckSource != nil {
+		reason, err := j.CheckSource(ctx, j.SourceID)
+		if err != nil {
+			return Outcome{}, fmt.Errorf("check container discovery source: %w", err)
+		}
+		if reason != "" {
+			return Outcome{Disabled: true, Reason: reason}, nil
+		}
 	}
 	snapshot, err := j.Provider.Snapshot(ctx)
 	if err != nil {
@@ -542,6 +552,28 @@ func containerStatus(item container.Container) string {
 // PostgresContainerAliasStore persists container aliases in container_aliases.
 type PostgresContainerAliasStore struct {
 	Pool *pgxpool.Pool
+}
+
+// CheckSource establishes the configured discovery identity on a clean database.
+// Operator-owned settings survive restarts and are checked again each run.
+func (s PostgresContainerAliasStore) CheckSource(ctx context.Context, id string) (string, error) {
+	if _, err := s.Pool.Exec(ctx, `INSERT INTO data_sources (id,type,name,configuration_ref)
+		VALUES ($1,'unraid','Container discovery','env:PULSE_CONTAINER_SOURCE_ID')
+		ON CONFLICT (id) DO NOTHING`, id); err != nil {
+		return "", err
+	}
+	var kind string
+	var enabled bool
+	if err := s.Pool.QueryRow(ctx, "SELECT type,enabled FROM data_sources WHERE id=$1", id).Scan(&kind, &enabled); err != nil {
+		return "", err
+	}
+	if kind != "unraid" && kind != "agent" {
+		return "container_source_type_mismatch", nil
+	}
+	if !enabled {
+		return "container_source_disabled", nil
+	}
+	return "", nil
 }
 
 // List returns every recorded alias for one source.

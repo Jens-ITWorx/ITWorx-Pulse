@@ -10,7 +10,7 @@
 - Pulse configuration, alerts, incidents and audit.
 - Notification/probe credentials.
 - Database backups.
-- Server access path used by Codex during deployment.
+- Operator access path used during deployment.
 
 ## 2. Trust boundaries
 
@@ -21,7 +21,7 @@
 - Pulse agent to host/Unraid/Docker.
 - Probe worker to network targets.
 - Notification worker to external channels.
-- Codex workspace to production server.
+- Operator workstation to production server.
 
 ## 3. Primary threats and controls
 

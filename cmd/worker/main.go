@@ -152,13 +152,15 @@ func buildJobs(application config.Config, pool *pgxpool.Pool, owner string, logg
 		return nil, nil, err
 	}
 
+	aliases := workerruntime.PostgresContainerAliasStore{Pool: pool}
 	discoveryJob := workerruntime.DiscoveryJob{
-		SourceID: application.ContainerSourceID,
+		CheckSource: aliases.CheckSource,
+		SourceID:    application.ContainerSourceID,
 		// Reuse the same bounded agent snapshot transport as the public API. A
 		// missing or stale snapshot resolves to Unknown and is skipped without
 		// tombstoning inventory; a fresh snapshot drives idempotent reconciliation.
 		Provider:  containerDiscoveryProvider(pool),
-		Aliases:   workerruntime.PostgresContainerAliasStore{Pool: pool},
+		Aliases:   aliases,
 		Inventory: inventoryRepo,
 		Runner:    discovery.Runner{Store: discoveryStore, MaxAttempts: 2, BaseRetry: 250 * time.Millisecond},
 	}

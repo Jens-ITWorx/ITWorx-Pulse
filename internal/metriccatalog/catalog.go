@@ -77,12 +77,51 @@ const (
 )
 
 type Binding struct {
-	SemanticName            string       `json:"semanticName"`
-	Version                 int          `json:"version"`
-	State                   BindingState `json:"state"`
-	MissingCapabilities     []string     `json:"missingCapabilities,omitempty"`
-	UnavailableCapabilities []string     `json:"unavailableCapabilities,omitempty"`
-	UnsupportedCapabilities []string     `json:"unsupportedCapabilities,omitempty"`
+	Scope                   *ScopeOptions `json:"scope,omitempty"`
+	SemanticName            string        `json:"semanticName"`
+	Version                 int           `json:"version"`
+	State                   BindingState  `json:"state"`
+	MissingCapabilities     []string      `json:"missingCapabilities,omitempty"`
+	UnavailableCapabilities []string      `json:"unavailableCapabilities,omitempty"`
+	UnsupportedCapabilities []string      `json:"unsupportedCapabilities,omitempty"`
+}
+
+type ScopeOptions struct {
+	Key    string   `json:"key"`
+	Values []string `json:"values"`
+}
+
+type Observations struct {
+	Capabilities datasource.CapabilitySet
+	Scopes       map[string]ScopeOptions
+}
+
+func (r Registry) ObservedResponse(observations Observations) Response {
+	r.capabilities = observations.Capabilities
+	response := r.Response()
+	for i, metric := range response.Metrics {
+		binding := &response.Bindings[i]
+		if binding.State != BindingSupported {
+			continue
+		}
+		for _, match := range placeholderPattern.FindAllStringSubmatch(metric.QueryTemplate, -1) {
+			if match[1] == "window" {
+				continue
+			}
+			if len(metric.RequiredCapabilities) != 1 {
+				binding.State = BindingUnavailable
+				break
+			}
+			scope := observations.Scopes[metric.RequiredCapabilities[0]]
+			if len(scope.Values) == 0 {
+				binding.State = BindingUnavailable
+			} else {
+				binding.Scope = &scope
+			}
+			break
+		}
+	}
+	return response
 }
 
 type Response struct {

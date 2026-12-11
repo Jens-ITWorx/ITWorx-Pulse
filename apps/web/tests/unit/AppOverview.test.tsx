@@ -141,7 +141,6 @@ describe('Stitch command overview', () => {
   });
 
   it('distinguishes forbidden resources from an expired session', async () => {
-    const now = new Date().toISOString();
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === '/api/v1/system/status') return json({ code: 'FORBIDDEN' }, 403);
@@ -155,8 +154,10 @@ describe('Stitch command overview', () => {
 
     render(<App />);
 
-    await waitFor(() => expect(signalStage(/Bronnen: Geen toegang/)).toBeVisible());
-    expect(signalStage(/Opslag: Geen toegang/)).toBeVisible();
+    await waitFor(() => {
+      expect(signalStage(/Bronnen: Geen toegang/)).toBeVisible();
+      expect(signalStage(/Opslag: Geen toegang/)).toBeVisible();
+    });
     expect(screen.getByText('Opslag: Geen toegang')).toBeVisible();
     expect(screen.getAllByText(/account heeft geen toegang tot deze overzichtsbron/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /Aanmelden/ })).not.toBeInTheDocument();

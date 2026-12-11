@@ -3,11 +3,19 @@
 <p align="center"><img src="apps/web/public/pulse-icon.svg" width="72" alt="ITWorx Pulse icon"></p>
 <p align="center"><strong>See what needs attention on your Unraid server.</strong></p>
 
-[Interface](#see-pulse-in-action) · [Capabilities](#capabilities) · [Try it locally](#try-it-locally) · [Production deployment](#production-deployment)
+<p align="center">
+  <a href="#see-pulse-in-action">Interface</a> ·
+  <a href="#capabilities">Capabilities</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#production-deployment">Deployment</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
-Pulse brings host, container, storage, network and service telemetry into one read-only workspace. Operators can follow an attention item to the affected resource and use dashboards, charts and incident timelines to investigate it. Missing measurements stay visible as **Unknown**. Stale data remains marked with its source and freshness.
+Pulse is a self-hosted, **read-only** observability platform for a single Unraid server. It brings host, container, storage, network and service telemetry together in one workspace, so an operator can follow an attention item to the affected resource and investigate it with dashboards, charts and incident timelines.
 
-This repository contains the **v1.6.0 source line**. See the [changelog](CHANGELOG.md) for what changed.
+Pulse never changes the systems it watches. Missing measurements stay visible as **Unknown**, and stale data keeps its source and freshness, so a gap is never mistaken for a healthy reading.
+
+Current release: **v1.6.0** — see the [changelog](CHANGELOG.md).
 
 ## See Pulse in action
 
@@ -32,24 +40,60 @@ The service example uses fictional telemetry.
 
 </details>
 
-Follow the overview's **Signaalpad** from source coverage to host load, storage, workloads, services and incidents. Selecting a stage reveals its supporting observation and opens the corresponding resource for a closer look.
-
 ## Capabilities
 
 | Area | What operators can do |
 | --- | --- |
 | Overview and search | Move from an attention item to the exact host, container, service or storage resource. |
 | Infrastructure detail | Inspect hosts, processes, containers, applications, arrays, disks, pools, shares and networks. |
-| Dashboards | Compose versioned desktop, tablet, mobile and wallboard layouts. |
-| Metrics | Explore bounded historical and live Prometheus queries without writing PromQL. |
-| Alerts and incidents | Manage pending and recovery states, suppression, maintenance, timelines, notes and ownership. |
-| Access and recovery | Use Authentik/OIDC roles, audit trails, verifiable backups and clean-room restore procedures. |
+| Dashboards | Compose versioned desktop, tablet, mobile and wallboard layouts with explicit edit mode. |
+| Metrics | Explore bounded historical and live Prometheus queries with an interactive cursor and zoom, without writing PromQL. |
+| Alerts and incidents | Pending and recovery states, hysteresis, grouping, silences, maintenance windows, timelines, notes and ownership. |
+| Access and recovery | Authentik/OIDC roles, audit trail, checksummed backups and verified clean-room restore. |
 
-The global operator bar keeps time context, entity search, favorites, saved views and recent resources available while investigating. The interface supports responsive layouts and accessible keyboard navigation.
+The interface is Dutch by default (English localization is supported), responsive from phone to wallboard, keyboard accessible, and always communicates status with text or an icon as well as colour.
 
-## Try it locally
+## Architecture
 
-Requirements: Go 1.26.6, Node.js 24+, pnpm 10.33+, Python 3, PowerShell 7 and Docker Compose.
+```mermaid
+flowchart LR
+    Browser[Browser and wallboard] --> Web[pulse-web<br/>nginx + React]
+    Web --> API[pulse-api<br/>REST + WebSocket]
+    API --> DB[(PostgreSQL<br/>domain state)]
+    API --> Metrics[Prometheus<br/>metrics history]
+    Worker[pulse-worker<br/>discovery, probes, alerts] --> DB
+    Agent[pulse-agent<br/>read-only Unraid collector] --> DB
+```
+
+| Component | Technology | Role |
+| --- | --- | --- |
+| `apps/web` | React, TypeScript, Vite | Operator interface, dashboards, wallboard |
+| `cmd/api` | Go | Versioned REST API and WebSocket live protocol, OIDC sessions, RBAC, audit |
+| `cmd/worker` | Go | Discovery, inventory reconciliation, service probes, alert evaluation, notifications |
+| `cmd/agent` | Go | Read-only collector for the Unraid GraphQL API and host metrics |
+| `cmd/migrate` | Go | Explicit database migrations |
+
+The web/API tier has no Docker socket or host-root access. Only the agent receives the explicitly configured read-only sources it needs. Design decisions are recorded as ADRs in [`docs/architecture/adr`](docs/architecture/adr) and indexed in [DECISIONS.md](DECISIONS.md).
+
+## Repository layout
+
+```text
+apps/web/       React + TypeScript frontend (unit tests and Playwright e2e in tests/)
+cmd/            Go entry points: api, worker, agent, migrate
+internal/       Go domain logic, adapters, storage and runtime packages
+config/         Example configuration (metrics catalog, dashboards, alert rules, probes)
+specs/          JSON Schemas and the API route contract
+fixtures/       Deterministic telemetry and failure scenarios
+deploy/         Dockerfiles, Compose profiles, nginx and Prometheus fragments
+design/         Design system notes and tokens
+docs/           Architecture, product, engineering and operations documentation
+scripts/        Bootstrap, build, test, verify and smoke scripts (PowerShell 7)
+tools/          Repository checks and release tooling (Python, Node.js)
+```
+
+## Quick start
+
+Requirements: Go 1.26, Node.js 24, pnpm 10.33, Python 3, PowerShell 7 and Docker with Compose v2.
 
 ```powershell
 Copy-Item .env.example .env
@@ -57,45 +101,42 @@ pwsh -NoProfile -File scripts/bootstrap.ps1
 docker compose -f deploy/compose.yaml -f deploy/compose.dev.yaml up --build
 ```
 
-Open <http://localhost:18080>. The development stack uses explicit mock authentication and isolated local data. Do not put production credentials or production telemetry in this environment. Stop the stack with `docker compose -f deploy/compose.yaml -f deploy/compose.dev.yaml down --volumes` when its local data can be discarded.
+Open <http://localhost:18080>. The development stack uses explicit mock authentication and isolated local data; never put production credentials or telemetry in it. Stop it and discard its data with:
 
-## Architecture
-
-```mermaid
-flowchart LR
-    Browser[Browser and wallboard] --> Web[Pulse web and API]
-    Web --> DB[(PostgreSQL domain state)]
-    Web --> Metrics[Prometheus metrics]
-    Worker[Pulse worker] --> DB
-    Agent[Read-only Unraid agent] --> Worker
+```powershell
+docker compose -f deploy/compose.yaml -f deploy/compose.dev.yaml down --volumes
 ```
 
-The web/API tier has no Docker socket or host-root access. Only the agent receives explicitly configured read-only sources needed for observation. PostgreSQL stores configuration, inventory, dashboards, alerts and audit; the worker handles discovery, probes and notifications.
+More detail, including running the frontend and API outside Docker, is in [Development setup](docs/operations/DEVELOPMENT_SETUP.md).
 
-## Read a board with its evidence
+## Testing
 
-Start with the local mock environment to learn the board and incident views. In a real installation, configure the intended telemetry sources, then inspect timestamps and coverage alongside each status. Follow an incident into its supporting observations before deciding which infrastructure action to take.
+| Command | Scope |
+| --- | --- |
+| `pwsh -NoProfile -File scripts/public-verify.ps1` | Go tests and vet, frontend tests/typecheck/lint/build, contract, wiring, secret and image-digest checks |
+| `pwsh -NoProfile -File scripts/verify.ps1` | Everything above plus Playwright/axe browser tests, Compose validation and the real-stack integration smoke |
+| `go test ./...` | Go unit tests (set `PULSE_TEST_DATABASE_URL` to include PostgreSQL integration tests) |
+| `pnpm test` / `pnpm test:e2e` | Vitest unit tests / Playwright end-to-end tests |
 
-Unknown or stale observations need investigation; they are not a healthy measurement. A running Pulse container does not prove that its remote telemetry sources are reachable. Pulse provides read-only operational evidence: perform infrastructure changes through the appropriate operator workflow.
+CI runs the same gates in [`.gitea/workflows`](.gitea/workflows).
 
 ## Production deployment
 
-Begin with the [public deployment guide](docs/PUBLIC_DEPLOYMENT.md). A production instance needs HTTPS, Authentik/OIDC, private PostgreSQL, externally managed secrets, a defined Prometheus source, least-privilege Unraid API access where required, a backup directory, and a reviewed network and mount projection. The supplied configuration fails closed when mandatory production settings are absent. Validate backup, restore and rollback before relying on alerts.
+Start with the [deployment guide](docs/PUBLIC_DEPLOYMENT.md). A production instance needs HTTPS through a reverse proxy, Authentik (or another OIDC provider), a private PostgreSQL database, externally managed secrets, a Prometheus source, least-privilege Unraid API access, and a backup directory. The production Compose overlay fails closed when mandatory settings are missing, and only `pulse-web` is published.
 
-Run the public source verification with:
+Unraid-specific guidance is in [Unraid deployment](docs/operations/DEPLOYMENT_UNRAID.md); day-to-day operations are in the [runbook](docs/operations/RUNBOOK.md). Validate backup, restore and rollback before relying on alerts.
 
-```powershell
-pwsh -NoProfile -File scripts/public-verify.ps1
-```
+## Documentation
 
-This checks Go tests and vet, frontend tests and build, contracts, wiring, secret markers, image digests and the public-source boundary. The optional Docker integration smoke is in `scripts/integration-smoke.ps1`.
+- **Architecture:** [system architecture](docs/architecture/SYSTEM_ARCHITECTURE.md), [API contract](docs/architecture/API_CONTRACT.md), [data model](docs/architecture/DATA_MODEL.md), [telemetry and query engine](docs/architecture/TELEMETRY_AND_QUERY_ENGINE.md), [alerting and incidents](docs/architecture/ALERTING_AND_INCIDENTS.md), [threat model](docs/architecture/SECURITY_THREAT_MODEL.md)
+- **Product:** [requirements](docs/product/PRODUCT_REQUIREMENTS.md), [UX specification](docs/product/UX_SPEC.md), [widget catalog](docs/product/WIDGET_CATALOG.md), [design system](design/DESIGN_SYSTEM.md)
+- **Engineering:** [standards](docs/engineering/ENGINEERING_STANDARDS.md), [test strategy](docs/engineering/TEST_STRATEGY.md), [quality gates](docs/engineering/QUALITY_GATES.md), [performance budgets](docs/engineering/PERFORMANCE_BUDGETS.md), [dependency policy](docs/engineering/DEPENDENCY_POLICY.md)
+- **Operations:** [deployment](docs/PUBLIC_DEPLOYMENT.md), [backup and restore](docs/operations/BACKUP_RESTORE.md), [observability of Pulse](docs/operations/OBSERVABILITY_OF_PULSE.md), [runbook](docs/operations/RUNBOOK.md)
 
-## Further reading
+## Contributing and security
 
-- [System architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [API contract](docs/architecture/API_CONTRACT.md)
-- [Security threat model](docs/architecture/SECURITY_THREAT_MODEL.md)
-- [Development setup](docs/operations/DEVELOPMENT_SETUP.md)
-- [Backup and restore](docs/operations/BACKUP_RESTORE.md)
-- [Public source boundary](docs/PUBLIC_SOURCE_BOUNDARY.md)
+Contributions are welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
 
-First-party source is licensed under **AGPL-3.0-or-later**; see [LICENSE](LICENSE). For vulnerabilities, follow [SECURITY.md](SECURITY.md) rather than posting sensitive details in an issue.
+## License
+
+First-party source is licensed under **AGPL-3.0-or-later**; see [LICENSE](LICENSE). Third-party components retain their own licenses.

@@ -7,9 +7,9 @@ Files in this directory are **schemas/examples**, not production secrets.
 - `alerts/default-rules.example.json`: conservative baseline rules.
 - `probes/probe.example.json`: disabled probe example.
 
-Codex must:
-- validate them against schemas;
-- convert them to implementation-owned seed/migration mechanisms;
+Rules for these examples:
+- they validate against the schemas in `specs/` (`python tools/validate_contracts.py`);
+- runtime defaults live in implementation-owned seed/migration mechanisms;
 - version changes;
 - never overwrite a user's customized dashboard/rule silently;
 - never insert real credentials.

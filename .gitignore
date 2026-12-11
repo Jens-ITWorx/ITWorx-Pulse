@@ -10,8 +10,16 @@
 secrets/
 credentials/
 
-# Machine-local agent execution policy (tracked agent docs/skills remain intentional)
+# AI assistant and agent workspaces (never part of the source tree)
+.agents/
 .claude/
+.codex/
+.cursor/
+.aider*
+AGENTS.md
+CLAUDE.md
+CURRENT_STATE.md
+planning/
 
 # IDE / OS
 .vscode/
@@ -55,21 +63,9 @@ tmp/
 data/
 backups/local/
 
-# Generated heavy evidence
-artifacts/evidence/**/*.mp4
-artifacts/evidence/**/*.webm
-artifacts/evidence/**/*.zip
-artifacts/evidence/**/*.tar
-artifacts/evidence/**/*.gz
-
-# Keep intentional evidence summaries, structured output and reviewed images
-!artifacts/evidence/**/summary.md
-!artifacts/evidence/**/*.json
-!artifacts/evidence/**/*.txt
-!artifacts/evidence/**/*.png
-!artifacts/evidence/**/*.svg
+# Local test, screenshot and soak output
+artifacts/
 
 # Local scratch
 _to_delete/
-artifacts/_audit_tmp/
 .playwright-mcp/

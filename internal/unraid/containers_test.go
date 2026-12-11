@@ -18,6 +18,7 @@ func TestContainerSourceAcceptsBoundedOperationalHeadroomAndRejectsOverflow(t *t
 		count   int
 		wantErr bool
 	}{
+		{name: "observed Unraid inventory", count: 317},
 		{name: "bounded headroom", count: container.DefaultMaxContainers},
 		{name: "overflow", count: container.DefaultMaxContainers + 1, wantErr: true},
 	} {
