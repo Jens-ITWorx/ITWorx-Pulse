@@ -11,12 +11,22 @@ This repository contains the **v1.6.0 source line**. See the [changelog](CHANGEL
 
 ## See Pulse in action
 
-![Pulse desktop overview showing a synthetic alert, capacity metrics, and the signal path from sources to incidents](docs/screenshots/overview-demo.png)
+![Pulse service monitoring showing a responding metrics API and an unreachable identity service](docs/screenshots/services-demo.webp)
 
-*The examples use the v1.5.0 interface and a fictional lab with mock telemetry. The v1.6.0 source includes further interface changes.*
+### Check whether a service responds
+
+Use **Services** to compare availability, response time and probe evidence. In this example the metrics service responds while the identity service is unreachable.
+
+### Find the storage that needs attention
+
+Open **Opslagkaart** to see how full each pool is and follow a warning to the affected array, pool or disk.
+
+The service example uses fictional telemetry.
 
 <details>
-<summary>See the mobile overview</summary>
+<summary>See the v1.5.0 desktop and mobile overview</summary>
+
+![Pulse desktop overview showing a synthetic alert, capacity metrics, and the signal path from sources to incidents](docs/screenshots/overview-demo.png)
 
 <img src="docs/screenshots/overview-demo-mobile.png" width="390" alt="Pulse mobile overview with infrastructure metrics and bottom navigation">
 
